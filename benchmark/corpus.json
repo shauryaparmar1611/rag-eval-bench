@@ -1,0 +1,23 @@
+{
+  "documents": [
+    {
+      "filename": "FERPA - 34 CFR 99.pdf",
+      "pages": 23,
+      "sha256": "5e7b654a0cb83a7b7101bfdd47b07cbf2b4abe67b3a01471e123e0b000d94287",
+      "source": "https://www.govinfo.gov/content/pkg/CFR-2024-title34-vol1/pdf/CFR-2024-title34-vol1-part99.pdf"
+    },
+    {
+      "filename": "NARA Research Rooms - 36 CFR 1254.pdf",
+      "pages": 18,
+      "sha256": "abd02d8146056e45c49b10117aa34282628bb29a4e2aa3bcce4b1a5c4d7f7bbe",
+      "source": "https://www.govinfo.gov/content/pkg/CFR-2024-title36-vol3/pdf/CFR-2024-title36-vol3.pdf",
+      "source_pdf_pages": [732, 749]
+    },
+    {
+      "filename": "Smithsonian - 36 CFR Chapter V.pdf",
+      "pages": 9,
+      "sha256": "9ba9cf241acd83704de43fe0307fd903dab61c854d85c36a7e83f817957aae91",
+      "source": "https://www.govinfo.gov/content/pkg/CFR-2024-title36-vol3/pdf/CFR-2024-title36-vol3-chapV.pdf"
+    }
+  ]
+}

@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0d3c37">
+  <title>RAG Eval Bench</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="data.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to results</a>
+  <header class="topbar">
+    <div class="wrap topbar-inner">
+      <div class="brand">RAG Eval Bench</div>
+      <nav class="views" aria-label="Benchmark view">
+        <button type="button" data-view="heldOut" aria-pressed="true">Held-out results</button>
+        <button type="button" data-view="demo" aria-pressed="false">Synthetic demo</button>
+      </nav>
+    </div>
+  </header>
+  <main id="main">
+    <div class="overview-band">
+      <section class="overview wrap" aria-labelledby="title">
+        <div class="intro">
+          <h1 id="title">Held-out comparison</h1>
+          <p id="subtitle">See where search or answer selection failed.</p>
+          <button class="primary-action" id="inspect-failures" type="button">Inspect failed cases <span aria-hidden="true">↓</span></button>
+        </div>
+        <div id="metrics" class="table-scroll"></div>
+      </section>
+    </div>
+    <div class="wrap">
+
+      <section class="explorer" aria-labelledby="explore-title">
+        <div class="workspace">
+          <section class="case-pane" id="cases">
+            <header class="explorer-header">
+              <h2 id="explore-title" tabindex="-1">Cases</h2>
+              <p id="question-count" role="status"></p>
+            </header>
+            <label class="search"><input type="search" id="search" placeholder="Search questions or case IDs" aria-label="Find a question"></label>
+            <div id="filters" class="filters" role="group" aria-label="Filter by outcome"></div>
+            <div id="question-list" class="question-list"></div>
+          </section>
+          <section id="detail" class="detail" aria-label="Selected question"></section>
+        </div>
+      </section>
+
+      <details class="method" id="scoring">
+        <summary>How scoring works</summary>
+        <div>
+          <p><strong>Top-three source hit rate</strong> counts answerable questions with an accepted PDF page among the first three ranked passages.</p>
+          <p><strong>Supported answer accuracy</strong> requires both matching answer text and an accepted citation. Normalization handles case and whitespace, while extra text or punctuation can still cause a mismatch.</p>
+          <p><strong>Correct abstention rate</strong> counts unanswerable questions where the system explicitly returned no answer.</p>
+          <p>Both held-out runs use the same PDF chunks and answer selector. The selector sees up to 24 passages, so it can cite a page outside the raw top three. The keyword weight was chosen on development before these questions were scored.</p>
+        </div>
+      </details>
+      <noscript><p>This dashboard needs JavaScript to display the bundled benchmark results.</p></noscript>
+    </div>
+  </main>
+</body>
+</html>

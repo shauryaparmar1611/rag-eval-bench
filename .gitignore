@@ -1,0 +1,5 @@
+__pycache__/
+*.py[cod]
+.venv/
+.campus-cache/
+.test-run-*.jsonl

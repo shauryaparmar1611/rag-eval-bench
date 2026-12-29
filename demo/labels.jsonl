@@ -1,0 +1,4 @@
+{"id":"demo-01","question":"How long can students borrow a laptop?","answerable":true,"acceptable_pages":[{"pdf":"equipment-loans.pdf","page":2}],"acceptable_answers":["7 days","Seven days"]}
+{"id":"demo-02","question":"When does the travel grant application close?","answerable":true,"acceptable_pages":[{"pdf":"travel-grants.pdf","page":3}],"acceptable_answers":["March 15"]}
+{"id":"demo-03","question":"How many guests can a resident sign in at once?","answerable":true,"acceptable_pages":[{"pdf":"residence-visitors.pdf","page":4}],"acceptable_answers":["2 guests","Two guests"]}
+{"id":"demo-04","question":"Can students borrow a telescope overnight?","answerable":false,"acceptable_pages":[],"acceptable_answers":[]}
