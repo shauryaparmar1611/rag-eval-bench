@@ -1,5 +1,7 @@
 # RAG Eval Bench
 
+[Open the live dashboard](https://shauryaparmar1611.github.io/rag-eval-bench/)
+
 RAG Eval Bench is a local Python evaluator for document question-answering systems. It scores saved responses to show whether search found the right PDF page, whether the answer and citation match a human label, and whether the system appropriately abstained. Its comparison command shows which questions improved, regressed, or tied after a retrieval change.
 
 The project includes a browser dashboard, a synthetic demo, and a 30-question benchmark built from real policy PDFs. The dashboard and CLI work offline with the bundled results and Python's standard library.
