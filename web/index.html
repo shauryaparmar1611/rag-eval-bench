@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0d3c37">
   <title>RAG Eval Bench</title>
-  <link rel="stylesheet" href="styles.css">
-  <script src="data.js" defer></script>
-  <script src="app.js" defer></script>
+  <link rel="stylesheet" href="styles.css?v=phrase-review">
+  <script src="data.js?v=phrase-review" defer></script>
+  <script src="app.js?v=phrase-review" defer></script>
 </head>
 <body>
   <a class="skip" href="#main">Skip to results</a>
@@ -52,7 +52,8 @@
         <summary>How scoring works</summary>
         <div>
           <p><strong>Top-three source hit rate</strong> counts answerable questions with an accepted PDF page among the first three ranked passages.</p>
-          <p><strong>Supported answer accuracy</strong> requires both matching answer text and an accepted citation. Normalization handles case and whitespace, while extra text or punctuation can still cause a mismatch.</p>
+          <p><strong>Phrase-supported answer accuracy</strong> accepts the original exact matches and answers that contain each required evidence phrase group and cite an accepted page. Phrase matching flags answers over 100 words and declines non-exact answers over 160 words. It can miss paraphrases, negations, or contradictory extra text.</p>
+          <p><strong>Exact supported answer accuracy</strong> requires the full answer text to match an accepted answer after normalization and the citation to match an accepted page.</p>
           <p><strong>Correct abstention rate</strong> counts unanswerable questions where the system explicitly returned no answer.</p>
           <p>Both held-out runs use the same PDF chunks and answer selector. The selector sees up to 24 passages, so it can cite a page outside the raw top three. The keyword weight was chosen on development before these questions were scored.</p>
         </div>

@@ -12,8 +12,9 @@ const count = document.querySelector("#question-count");
 const inspectFailures = document.querySelector("#inspect-failures");
 const casesTitle = document.querySelector("#explore-title");
 const viewButtons = document.querySelectorAll("[data-view]");
-const filterNames = { all: "All", failed: "Failed", up: "Improved", down: "Regressed", tie: "Tied" };
+const filterNames = { all: "All", failed: "Failed", source: "Source misses", up: "Improved", down: "Regressed", tie: "Tied" };
 const shortMetrics = ["Top-three source hit rate", "Supported answer accuracy", "Correct abstention rate"];
+const phraseMetric = "Phrase-supported answer accuracy";
 let view = "heldOut";
 let filter = "all";
 let selectedId = null;
@@ -44,7 +45,8 @@ function status(text, passed) {
 function hasOutcome(question, outcome) {
   const changes = Object.values(question.changes);
   switch (outcome) {
-    case "failed": return Object.values(question.runs.at(-1).checks).includes(false);
+    case "failed": return question.runs.at(-1).review.verdict === "Wrong";
+    case "source": return question.runs.at(-1).checks[shortMetrics[0]] === false;
     case "up": return changes.includes(1);
     case "down": return changes.includes(-1);
     case "tie": return changes.length === 0;
@@ -53,13 +55,12 @@ function hasOutcome(question, outcome) {
 }
 
 function comparisonBadge(question) {
-  if (view === "demo") return hasOutcome(question, "failed") ? status("Failed", false) : status("Passed", true);
   const improved = hasOutcome(question, "up");
   const regressed = hasOutcome(question, "down");
   if (improved && regressed) return status("Mixed");
   if (improved) return status("Improved", true);
   if (regressed) return status("Regressed", false);
-  return status("Tied");
+  return null;
 }
 
 function scoreText([hits, total]) {
@@ -71,9 +72,10 @@ function renderMetrics(runs) {
   const columns = ["Metric", ...runs.map(({ name }) => name)];
   if (comparing) columns.push("Change");
   const [element, body] = table("score-table", columns);
-  for (const [name, [before, total]] of Object.entries(runs[0].scores)) {
+  for (const name of [shortMetrics[0], phraseMetric, shortMetrics[1], shortMetrics[2]]) {
+    const [before, total] = runs[0].scores[name];
     const row = body.insertRow();
-    row.insertCell().textContent = name;
+    row.insertCell().textContent = name === shortMetrics[1] ? "Exact supported answer accuracy" : name;
     for (const run of runs) row.insertCell().textContent = scoreText(run.scores[name]);
     if (comparing) {
       const delta = total ? 100 * (runs[1].scores[name][0] - before) / total : null;
@@ -82,13 +84,16 @@ function renderMetrics(runs) {
       cell.textContent = delta === null ? "N/A" : (delta > 0 ? "+" : "") + delta.toFixed(1) + " pp";
     }
   }
-  metrics.replaceChildren(element);
+  const note = view === "heldOut"
+    ? "Phrase scores are retrospective. The rules were added after the saved answers were reviewed."
+    : "Both answer scores require an accepted citation.";
+  metrics.replaceChildren(element, node("p", "score-note", note));
 }
 
 function renderFilters(questions) {
   filters.replaceChildren();
   for (const [value, label] of Object.entries(filterNames)) {
-    if (view === "demo" && !["all", "failed"].includes(value)) continue;
+    if (view === "demo" && !["all", "failed", "source"].includes(value)) continue;
     const button = node("button", "", label);
     button.type = "button";
     button.setAttribute("aria-pressed", String(value === filter));
@@ -131,16 +136,35 @@ function evaluatorFeedback(question, run) {
     return feedback;
   }
   const hit = run.checks[shortMetrics[0]];
-  feedback.append(status(hit ? "Labeled page in top three" : "Labeled page outside top three", hit));
+  feedback.append(status(hit ? "Accepted page in top three" : "No accepted page in top three", hit));
   if (run.prediction.answer === null) {
     feedback.append(status("Abstained on an answerable question", false));
   } else {
     feedback.append(
-      status(run.answer_matches ? "Answer text matched" : "Answer text mismatch", run.answer_matches),
+      status(run.review.verdict, run.review.verdict !== "Wrong"),
       status(run.citation_matches ? "Citation matched" : "Citation mismatch", run.citation_matches),
     );
   }
   return feedback;
+}
+
+function reviewNotes(run) {
+  const notes = [];
+  if (run.review.verdict === "Correct but not exact") {
+    notes.push("Required phrases and citation matched. The full answer differs from the exact label.");
+  } else if (run.review.verdict === "Wrong" && run.citation_matches && !run.review.evidence_matched) {
+    notes.push("The citation matched, but the answer did not satisfy the required phrases.");
+  }
+  if (view === "heldOut" && run.checks[shortMetrics[0]] === false && run.citation_matches) {
+    notes.push("The answer selector can cite a page from its 24-passage pool even when that page misses the recorded top three.");
+  }
+  if (run.review.over_limit) {
+    notes.push(run.review.verdict === "Exact match" ? "Long answer: exceeds 160 words."
+      : "Long answer: exceeds the 160-word limit for a phrase match.");
+  } else if (run.review.long_answer) {
+    notes.push("Long answer: over 100 words. Check whether the extra text is relevant.");
+  }
+  return notes.map((text) => node("p", "review-note", text));
 }
 
 function runEvidence(question, run) {
@@ -190,16 +214,19 @@ function renderDetail(question) {
     for (const name of Object.keys(question.runs[0].checks)) {
       const row = body.insertRow();
       row.insertCell().textContent = name === shortMetrics[0] ? "Top-three source hit"
-        : name === shortMetrics[1] ? "Supported answer" : "Correct abstention";
+        : name === shortMetrics[1] ? "Exact supported answer" : "Correct abstention";
       for (const run of question.runs) row.insertCell().append(status(run.checks[name] ? "Pass" : "Fail", run.checks[name]));
     }
+    const row = body.insertRow();
+    row.insertCell().textContent = "Phrase review";
+    for (const run of question.runs) row.insertCell().append(status(run.review.verdict, run.review.verdict !== "Wrong"));
     detail.append(comparison);
   }
 
   const evidence = node("div");
   const showEvidence = (index) => {
     const run = question.runs[index];
-    evidence.replaceChildren(evaluatorFeedback(question, run), runEvidence(question, run));
+    evidence.replaceChildren(evaluatorFeedback(question, run), ...reviewNotes(run), runEvidence(question, run));
   };
   if (names.length > 1) {
     const picker = node("div", "run-picker");
@@ -256,7 +283,7 @@ function renderQuestions() {
     renderDetail();
     return;
   }
-  const [element, body] = table("case-table", ["Question", view === "heldOut" ? "Change" : "Result"]);
+  const [element, body] = table("case-table", ["Question", view === "heldOut" ? "Blend outcome" : "Outcome"]);
   for (const question of visible) {
     const row = body.insertRow();
     row.classList.toggle("selected", question.id === selectedId);
@@ -267,7 +294,11 @@ function renderQuestions() {
     button.append(node("span", "q-id", question.id), node("span", "question-text", question.question));
     button.addEventListener("click", () => inspectQuestion(question, button));
     row.insertCell().append(button);
-    row.insertCell().append(comparisonBadge(question));
+    const result = row.insertCell();
+    const verdict = question.runs.at(-1).review.verdict;
+    result.append(status(verdict === "Correct but not exact" ? "Phrase match" : verdict, verdict !== "Wrong"));
+    const change = comparisonBadge(question);
+    if (change) result.append(node("br"), change);
   }
   list.replaceChildren(element);
   renderDetail(selected);
@@ -282,7 +313,7 @@ function switchView(next) {
   const { runs, questions } = data[view];
   selectedId = view === "heldOut" ? questions.find((question) =>
     question.answerable && question.runs.at(-1).checks[shortMetrics[0]] &&
-    !question.runs.at(-1).checks[shortMetrics[1]])?.id : null;
+    hasOutcome(question, "failed"))?.id : null;
   title.textContent = view === "heldOut" ? "Held-out comparison" : "Synthetic demo";
   subtitle.textContent = view === "heldOut"
     ? questions.length + " reviewed policy questions. Compare search, answers, and citations."

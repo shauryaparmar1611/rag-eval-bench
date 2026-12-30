@@ -10,6 +10,7 @@ from pathlib import Path
 
 from .comparison import metric_changes
 from .evaluator import METRICS, Result, evaluate, load_labels, load_predictions, summarize
+from .phrase_scoring import PHRASE_METRIC, load_phrases, review_answer
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -18,11 +19,21 @@ WEB = ROOT / "web"
 
 def export_run(labels_path: Path, run_specs: list[tuple[str, Path]]) -> dict:
     labels = load_labels(labels_path)
+    phrases = load_phrases(ROOT / "benchmark" / "required-phrases.json", labels)
     runs = [(name, load_predictions(path)) for name, path in run_specs]
     results = [evaluate(labels, predictions) for _, predictions in runs]
+    reviews = [
+        {result.label.id: review_answer(result, predictions[result.label.id], phrases.get(result.label.id, []))
+         for result in scored}
+        for (_, predictions), scored in zip(runs, results)
+    ]
     summaries = [
-        {"name": name, "scores": summarize(scored)}
-        for (name, _), scored in zip(runs, results)
+        {"name": name, "scores": {
+            **summarize(scored),
+            PHRASE_METRIC: (sum(review.supported for review in reviewed.values()),
+                            sum(label.answerable for label in labels.values())),
+        }}
+        for (name, _), scored, reviewed in zip(runs, results, reviews)
     ]
     notes = {}
     for line in labels_path.read_text(encoding="utf-8-sig").splitlines():
@@ -43,12 +54,17 @@ def export_run(labels_path: Path, run_specs: list[tuple[str, Path]]) -> dict:
             "description": result.description,
             "answer_matches": result.answer_matches,
             "citation_matches": result.citation_matches,
+            "review": asdict(reviews[run_index][result.label.id]),
         }
 
     questions = []
     for scored in zip(*results):
         label = scored[0].label
         changes = metric_changes(*scored) if len(scored) == 2 else {}
+        if len(scored) == 2:
+            delta = reviews[1][label.id].supported - reviews[0][label.id].supported
+            if delta:
+                changes[PHRASE_METRIC] = delta
         questions.append({
             **asdict(label),
             "absence_note": notes.get(label.id),

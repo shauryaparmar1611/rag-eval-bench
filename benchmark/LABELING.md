@@ -1,6 +1,6 @@
 # Labeling the policy benchmark
 
-The corpus is the three selectable-text PDFs in the sibling Campus Docs RAG project's `data/heldout_pdfs` folder. The folder name comes from that project. This benchmark defines its own development and held-out splits over the same corpus. [The manifest](corpus.json) records the local filenames, page counts, checksums, and provenance for these 2024 CFR documents.
+The corpus is the three selectable-text PDFs in the sibling Campus Cite checkout's `data/heldout_pdfs` folder. This benchmark defines its own development and held-out splits over the same corpus. [The manifest](corpus.json) records the filenames, page counts, checksums, and provenance for these 2024 CFR documents.
 
 ## Write and verify a label
 
@@ -20,3 +20,5 @@ The corpus is the three selectable-text PDFs in the sibling Campus Docs RAG proj
 Both splits cover all three PDFs. They include paraphrases, exact details, look-alike rules, and absent answers. The Smithsonian set pairs similar clauses that apply to different premises, so the right-looking result can still cite the wrong page. The NARA copier questions distinguish different limits in the same provision.
 
 Use development to choose retrieval settings before scoring held-out. [The held-out lock](heldout.lock.json) records the approved label checksum, and the [review sheet](HELDOUT_REVIEW.md) lists the questions, acceptable answers, and pages.
+
+For a new held-out set, commit the reviewed labels, any required phrase groups, and the checksum before generating predictions. Include a run from the actual Campus Cite ranker alongside retrieval variants. This benchmark's [phrase groups](required-phrases.json) were added after reviewing the saved answers and live separately from the frozen labels.
